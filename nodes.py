@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+import re
+
 import numpy as np
 import torch
+from comfy_api.latest import ComfyExtension, io
+from typing_extensions import override
 
 
 def _xyxy_0_999(element_bbox) -> list[int]:
@@ -337,6 +341,79 @@ class MingLayerBBoxCutout:
         if not layers:
             layers = [torch.from_numpy(rgba_np.astype(np.float32) / 255.0)]
         return (torch.stack(layers, dim=0), len(layers))
+
+
+_ELEMENT_TEMPLATE = (
+    "Extract only {element}. Preserve true natural partial transparency. "
+    "Everything outside the requested element must be transparent. "
+    "Do not recenter, resize, crop, restyle or add objects."
+)
+
+_BACKGROUND_PREFIX = (
+    "Extract the complete photographic BACKGROUND on the original full canvas. "
+    "Remove every foreground person and object. Fill those regions only with the scene that was hidden behind them. "
+    "Do not redraw any removed person or object. Keep the original camera, framing, lighting and blur. "
+    "The result is fully opaque."
+)
+
+_ELEMENTS_SECTION = re.compile(r"<ELEMENTS>(.*?)(?:</ELEMENTS>|<BACKGROUND>|$)", re.DOTALL | re.IGNORECASE)
+_BACKGROUND_SECTION = re.compile(r"<BACKGROUND>(.*?)(?:</BACKGROUND>|<ELEMENTS>|$)", re.DOTALL | re.IGNORECASE)
+
+
+def _split_vlm_plan(text: str) -> tuple[str, str]:
+    elements = _ELEMENTS_SECTION.search(text)
+    background = _BACKGROUND_SECTION.search(text)
+    if elements is None and background is None:
+        return text, ""
+    return (elements.group(1) if elements else ""), (background.group(1) if background else "")
+
+
+class ImageLayeredElementPrompts(io.ComfyNode):
+    @classmethod
+    def define_schema(cls) -> io.Schema:
+        return io.Schema(
+            node_id="ImageLayeredElementPrompts",
+            display_name="Element Prompts",
+            category="ImageLayered",
+            inputs=[
+                io.String.Input("vlm", optional=True, force_input=True, tooltip="VLM output with <ELEMENTS> / <BACKGROUND> sections."),
+                io.Boolean.Input("use_vlm", default=True, label_on="VLM input", label_off="Manual", tooltip="Read the VLM input and split it by tags; off uses the fields below and ignores the input."),
+                io.String.Input("elements", multiline=True, default="", tooltip="Element descriptions, one per line; used when the VLM input is off, empty or unconnected."),
+                io.String.Input("template", multiline=True, default=_ELEMENT_TEMPLATE, tooltip="Use {element} as the placeholder; without it the element text is appended."),
+                io.String.Input("background", multiline=True, default="", tooltip="Full background-layer instruction, used verbatim and placed first. Leave empty to skip."),
+            ],
+            outputs=[io.String.Output(display_name="prompts", is_output_list=True)],
+        )
+
+    @classmethod
+    def execute(cls, vlm, use_vlm, elements, template, background) -> io.NodeOutput:
+        if use_vlm and vlm:
+            elements, background = _split_vlm_plan(vlm)
+        prompts = []
+        background = background.strip()
+        if background:
+            prompts.append(f"{_BACKGROUND_PREFIX} {background}")
+        for line in elements.splitlines():
+            element = line.strip()
+            if not element:
+                continue
+            if "{element}" in template:
+                prompts.append(template.replace("{element}", element))
+            else:
+                prompts.append(f"{template.strip()} {element}".strip())
+        if not prompts:
+            raise ValueError("Element Prompts received neither elements nor a background instruction.")
+        return io.NodeOutput(prompts)
+
+
+class ImageLayeredExtension(ComfyExtension):
+    @override
+    async def get_node_list(self) -> list[type[io.ComfyNode]]:
+        return [ImageLayeredElementPrompts]
+
+
+async def comfy_entrypoint() -> ImageLayeredExtension:
+    return ImageLayeredExtension()
 
 
 NODE_CLASS_MAPPINGS = {

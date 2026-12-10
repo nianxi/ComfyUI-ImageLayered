@@ -15,6 +15,7 @@
 | `Ming Layer BBox Region` | 按框裁联合区域，并重映射 0–999 坐标 |
 | `Ming Layer BBox Place` | 把区域生成图层贴回原图画布 |
 | `Ming Layer BBox Cutout` | 不跑模型的硬裁切对照 |
+| `Element Prompts` | 把 VLM 的 `<ELEMENTS>` / `<BACKGROUND>` 拆成逐元素提示词列表 |
 
 ## 安装
 
