@@ -10,12 +10,12 @@
 
 | 节点 | 作用 |
 | --- | --- |
-| `Ming Layer Resolution` | 把宽高收到 Ming 的 512 / 1024 工作桶 |
-| `Ming Layer BBox Prompt` | 把「创建边界框」转成 Ming 官方 bbox 提示词 |
-| `Ming Layer BBox Region` | 按框裁联合区域，并重映射 0–999 坐标 |
-| `Ming Layer BBox Place` | 把区域生成图层贴回原图画布 |
-| `Ming Layer BBox Cutout` | 不跑模型的硬裁切对照 |
-| `Element Prompts` | 把 VLM 的 `<ELEMENTS>` / `<BACKGROUND>` 拆成逐元素提示词列表 |
+| `ImageLayered Resolution` | 把宽高收到 Ming 的 512 / 1024 工作桶 |
+| `ImageLayered BBox Prompt` | 把「创建边界框」转成 Ming 官方 bbox 提示词 |
+| `ImageLayered BBox Region` | 按框裁联合区域，并重映射 0–999 坐标 |
+| `ImageLayered BBox Place` | 把区域生成图层贴回原图画布 |
+| `ImageLayered BBox Cutout` | 不跑模型的硬裁切对照 |
+| `ImageLayered Element Prompts` | 把 VLM 的 `<ELEMENTS>` / `<BACKGROUND>` 拆成逐元素提示词列表 |
 
 ## 安装
 
@@ -49,7 +49,7 @@ ComfyUI/custom_nodes/ComfyUI-ImageLayered
 
 | 工作流 | 说明 |
 | --- | --- |
-| `Ming图片分层-选区.json` | Ming Image Layer 选区分层（用到 BBox Region / Place） |
+| `Ming图片分层-选区.json` | Ming Image Layer 选区分层（用到 ImageLayered BBox Region / Place） |
 
 ## 模型下载
 

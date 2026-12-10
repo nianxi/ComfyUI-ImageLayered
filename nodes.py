@@ -201,7 +201,7 @@ def place_layers_on_canvas(
     return torch.stack(out, dim=0)
 
 
-class MingLayerBBoxPrompt:
+class ImageLayeredBBoxPrompt:
     @classmethod
     def INPUT_TYPES(cls):
         return {
@@ -220,7 +220,7 @@ class MingLayerBBoxPrompt:
         return build_ming_bbox_prompt(elements)
 
 
-class MingLayerResolution:
+class ImageLayeredResolution:
     @classmethod
     def INPUT_TYPES(cls):
         return {
@@ -241,7 +241,7 @@ class MingLayerResolution:
         return snap_layer_resolution(width, height, int(bucket))
 
 
-class MingLayerBBoxRegion:
+class ImageLayeredBBoxRegion:
     @classmethod
     def INPUT_TYPES(cls):
         return {
@@ -264,7 +264,7 @@ class MingLayerBBoxRegion:
     CATEGORY = "ImageLayered"
     DESCRIPTION = (
         "按框取联合区域裁进 Ming：重映射 bbox 到裁切图 0–999，生成官方格式提示词。"
-        "解码后用 Ming Layer BBox Place 贴回全图。"
+        "解码后用 ImageLayered BBox Place 贴回全图。"
     )
 
     def prepare(self, image, elements, padding=64):
@@ -272,7 +272,7 @@ class MingLayerBBoxRegion:
         return (region, prompt, layers, ox, oy, rw, rh)
 
 
-class MingLayerBBoxPlace:
+class ImageLayeredBBoxPlace:
     @classmethod
     def INPUT_TYPES(cls):
         return {
@@ -296,7 +296,7 @@ class MingLayerBBoxPlace:
         return (place_layers_on_canvas(layers, source_image, offset_x, offset_y, region_width, region_height),)
 
 
-class MingLayerBBoxCutout:
+class ImageLayeredBBoxCutout:
     @classmethod
     def INPUT_TYPES(cls):
         return {
@@ -312,7 +312,7 @@ class MingLayerBBoxCutout:
     RETURN_NAMES = ("layers", "layer_count")
     FUNCTION = "cut"
     CATEGORY = "ImageLayered"
-    DESCRIPTION = "按框硬裁切（不跑模型）。仅作对照；边界工作流请用 Region→Ming→Place。"
+    DESCRIPTION = "按框硬裁切（不跑模型）。仅作对照；选区工作流请用 BBox Region → Place。"
 
     def cut(self, image, elements, padding=0, include_background=True):
         rgb = _tensor_rgb(image)
@@ -424,24 +424,24 @@ class ImageLayeredElementPrompts:
             else:
                 prompts.append(f"{template.strip()} {element}".strip())
         if not prompts:
-            raise ValueError("Element Prompts received neither elements nor a background instruction.")
+            raise ValueError("ImageLayered Element Prompts received neither elements nor a background instruction.")
         return (prompts,)
 
 
 NODE_CLASS_MAPPINGS = {
-    "MingLayerBBoxPrompt": MingLayerBBoxPrompt,
-    "MingLayerResolution": MingLayerResolution,
-    "MingLayerBBoxRegion": MingLayerBBoxRegion,
-    "MingLayerBBoxPlace": MingLayerBBoxPlace,
-    "MingLayerBBoxCutout": MingLayerBBoxCutout,
+    "ImageLayeredBBoxPrompt": ImageLayeredBBoxPrompt,
+    "ImageLayeredResolution": ImageLayeredResolution,
+    "ImageLayeredBBoxRegion": ImageLayeredBBoxRegion,
+    "ImageLayeredBBoxPlace": ImageLayeredBBoxPlace,
+    "ImageLayeredBBoxCutout": ImageLayeredBBoxCutout,
     "ImageLayeredElementPrompts": ImageLayeredElementPrompts,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
-    "MingLayerBBoxPrompt": "Ming Layer BBox Prompt",
-    "MingLayerResolution": "Ming Layer Resolution",
-    "MingLayerBBoxRegion": "Ming Layer BBox Region",
-    "MingLayerBBoxPlace": "Ming Layer BBox Place",
-    "MingLayerBBoxCutout": "Ming Layer BBox Cutout",
-    "ImageLayeredElementPrompts": "Element Prompts",
+    "ImageLayeredBBoxPrompt": "ImageLayered BBox Prompt",
+    "ImageLayeredResolution": "ImageLayered Resolution",
+    "ImageLayeredBBoxRegion": "ImageLayered BBox Region",
+    "ImageLayeredBBoxPlace": "ImageLayered BBox Place",
+    "ImageLayeredBBoxCutout": "ImageLayered BBox Cutout",
+    "ImageLayeredElementPrompts": "ImageLayered Element Prompts",
 }
