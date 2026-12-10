@@ -4,8 +4,6 @@ import re
 
 import numpy as np
 import torch
-from comfy_api.latest import ComfyExtension, io
-from typing_extensions import override
 
 
 def _xyxy_0_999(element_bbox) -> list[int]:
@@ -368,25 +366,49 @@ def _split_vlm_plan(text: str) -> tuple[str, str]:
     return (elements.group(1) if elements else ""), (background.group(1) if background else "")
 
 
-class ImageLayeredElementPrompts(io.ComfyNode):
+class ImageLayeredElementPrompts:
     @classmethod
-    def define_schema(cls) -> io.Schema:
-        return io.Schema(
-            node_id="ImageLayeredElementPrompts",
-            display_name="Element Prompts",
-            category="ImageLayered",
-            inputs=[
-                io.String.Input("vlm", optional=True, force_input=True, tooltip="VLM output with <ELEMENTS> / <BACKGROUND> sections."),
-                io.Boolean.Input("use_vlm", default=True, label_on="VLM input", label_off="Manual", tooltip="Read the VLM input and split it by tags; off uses the fields below and ignores the input."),
-                io.String.Input("elements", multiline=True, default="", tooltip="Element descriptions, one per line; used when the VLM input is off, empty or unconnected."),
-                io.String.Input("template", multiline=True, default=_ELEMENT_TEMPLATE, tooltip="Use {element} as the placeholder; without it the element text is appended."),
-                io.String.Input("background", multiline=True, default="", tooltip="Full background-layer instruction, used verbatim and placed first. Leave empty to skip."),
-            ],
-            outputs=[io.String.Output(display_name="prompts", is_output_list=True)],
-        )
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "use_vlm": ("BOOLEAN", {
+                    "default": True,
+                    "label_on": "VLM input",
+                    "label_off": "Manual",
+                    "tooltip": "Read the VLM input and split it by tags; off uses the fields below and ignores the input.",
+                }),
+                "elements": ("STRING", {
+                    "multiline": True,
+                    "default": "",
+                    "tooltip": "Element descriptions, one per line; used when the VLM input is off, empty or unconnected.",
+                }),
+                "template": ("STRING", {
+                    "multiline": True,
+                    "default": _ELEMENT_TEMPLATE,
+                    "tooltip": "Use {element} as the placeholder; without it the element text is appended.",
+                }),
+                "background": ("STRING", {
+                    "multiline": True,
+                    "default": "",
+                    "tooltip": "Full background-layer instruction, used verbatim and placed first. Leave empty to skip.",
+                }),
+            },
+            "optional": {
+                "vlm": ("STRING", {
+                    "forceInput": True,
+                    "tooltip": "VLM output with <ELEMENTS> / <BACKGROUND> sections.",
+                }),
+            },
+        }
 
-    @classmethod
-    def execute(cls, vlm, use_vlm, elements, template, background) -> io.NodeOutput:
+    RETURN_TYPES = ("STRING",)
+    RETURN_NAMES = ("prompts",)
+    OUTPUT_IS_LIST = (True,)
+    FUNCTION = "build"
+    CATEGORY = "ImageLayered"
+    DESCRIPTION = "把 VLM 的 <ELEMENTS> / <BACKGROUND> 拆成逐元素提示词列表。"
+
+    def build(self, use_vlm, elements, template, background, vlm=None):
         if use_vlm and vlm:
             elements, background = _split_vlm_plan(vlm)
         prompts = []
@@ -403,17 +425,7 @@ class ImageLayeredElementPrompts(io.ComfyNode):
                 prompts.append(f"{template.strip()} {element}".strip())
         if not prompts:
             raise ValueError("Element Prompts received neither elements nor a background instruction.")
-        return io.NodeOutput(prompts)
-
-
-class ImageLayeredExtension(ComfyExtension):
-    @override
-    async def get_node_list(self) -> list[type[io.ComfyNode]]:
-        return [ImageLayeredElementPrompts]
-
-
-async def comfy_entrypoint() -> ImageLayeredExtension:
-    return ImageLayeredExtension()
+        return (prompts,)
 
 
 NODE_CLASS_MAPPINGS = {
@@ -422,6 +434,7 @@ NODE_CLASS_MAPPINGS = {
     "MingLayerBBoxRegion": MingLayerBBoxRegion,
     "MingLayerBBoxPlace": MingLayerBBoxPlace,
     "MingLayerBBoxCutout": MingLayerBBoxCutout,
+    "ImageLayeredElementPrompts": ImageLayeredElementPrompts,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
@@ -430,4 +443,5 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "MingLayerBBoxRegion": "Ming Layer BBox Region",
     "MingLayerBBoxPlace": "Ming Layer BBox Place",
     "MingLayerBBoxCutout": "Ming Layer BBox Cutout",
+    "ImageLayeredElementPrompts": "Element Prompts",
 }
