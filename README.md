@@ -6,6 +6,10 @@
   <img src="assets/cover.png" alt="ComfyUI-ImageLayered" height="400" />
 </p>
 
+## 要求
+
+- **ComfyUI >= 0.46.0**（示例工作流依赖内置 `TextGenerateV2`；Ming 相关节点需核心已支持 Ming Image）
+
 ## 节点
 
 | 节点 | 作用 |

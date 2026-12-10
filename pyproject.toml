@@ -1,0 +1,14 @@
+[project]
+name = "comfyui-imagelayered"
+description = "Image layering helper nodes and example workflows for ComfyUI."
+version = "1.0.0"
+license = { file = "LICENSE" }
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/nianxi/ComfyUI-ImageLayered"
+
+[tool.comfy]
+PublisherId = "nianxi"
+DisplayName = "ComfyUI-ImageLayered"
+requires-comfyui = ">=0.46.0"
